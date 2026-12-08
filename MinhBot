@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="vi" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MinhBot - Trợ lý AI thông minh</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Marked.js để định dạng Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Tải Highlight.js để tô màu cú pháp code -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <!-- Font chữ Inter & Merriweather (tạo cảm giác văn chương ấm áp giống Claude) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Lora', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        // Tông màu lấy cảm hứng từ Claude (Warm Alabaster & Deep Charcoal)
+                        claude: {
+                            bgLight: '#F9F8F6',
+                            sidebarLight: '#F2EFE9',
+                            cardLight: '#FFFFFF',
+                            borderLight: '#E5E0D8',
+                            textLight: '#2D2B28',
+                            mutedLight: '#6E6A63',
+                            accent: '#D97757', // Cam đất đặc trưng
+                            accentHover: '#C26344',
+
+                            bgDark: '#1E1D1B',
+                            sidebarDark: '#171614',
+                            cardDark: '#282623',
+                            borderDark: '#36332E',
+                            textDark: '#ECEAE4',
+                            mutedDark: '#9A958C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Tùy chỉnh thanh cuộn tinh tế */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(154, 149, 140, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(154, 149, 140, 0.5);
+        }
+
+        /* Định dạng nội dung Markdown trong tin nhắn AI */
+        .prose-minhbot p {
+            margin-bottom: 0.85em;
+            line-height: 1.65;
+        }
+        .prose-minhbot p:last-child {
+            margin-bottom: 0;
+        }
+        .prose-minhbot strong {
+            font-weight: 600;
+        }
+        .prose-minhbot ul, .prose-minhbot ol {
+            margin-left: 1.4em;
+            margin-bottom: 0.85em;
+        }
+        .prose-minhbot ul {
+            list-style-type: disc;
+        }
+        .prose-minhbot ol {
+            list-style-type: decimal;
+        }
+        .prose-minhbot li {
+            margin-bottom: 0.35em;
+            line-height: 1.6;
+        }
+        .prose-minhbot h1, .prose-minhbot h2, .prose-minhbot h3 {
+            font-family: 'Lora', serif;
+            font-weight: 600;
+            margin-top: 1.2em;
+            margin-bottom: 0.5em;
+        }
+        .prose-minhbot h1 { font-size: 1.4em; }
+        .prose-minhbot h2 { font-size: 1.2em; }
+        .prose-minhbot h3 { font-size: 1.05em; }
+
+        /* Inline code */
+        .prose-minhbot :not(pre) > code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            padding: 0.15em 0.4em;
+            border-radius: 6px;
+            background-color: rgba(217, 119, 87, 0.12);
+            color: #C26344;
+        }
+        .dark .prose-minhbot :not(pre) > code {
+            background-color: rgba(217, 119, 87, 0.2);
+            color: #E8967A;
+        }
+
+        /* Code block wrapper */
+        .code-block-wrapper {
+            margin: 1em 0;
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: #21252b;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .code-block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.45rem 0.9rem;
+            background-color: #181a1f;
+            color: #9da5b4;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .code-block-wrapper pre {
+            margin: 0;
+            padding: 0.9rem;
+            overflow-x: auto;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        /* Hiệu ứng chấm nhảy đang suy nghĩ */
+        @keyframes pulseDot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .thinking-dot {
+            animation: pulseDot 1.4s infinite ease-in-out both;
+        }
+        .thinking-dot:nth-child(1) { animation-delay: -0.32s; }
+        .thinking-dot:nth-child(2) { animation-delay: -0.16s; }
+    </style>
+</head>
+<body class="bg-claude-bgLight dark:bg-claude-bgDark text-claude-textLight dark:text-claude-textDark font-sans antialiased transition-colors duration-200 overflow-hidden h-screen flex">
+
+    <!-- Lớp phủ tối trên di động khi mở Sidebar -->
+    <div id="mobileOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/40 z-20 hidden md:hidden backdrop-blur-xs transition-opacity"></div>
+
+    <!-- SIDEBAR TRÁI: LỊCH SỬ TRÒ CHUYỆN -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-72 bg-claude-sidebarLight dark:bg-claude-sidebarDark border-r border-claude-borderLight dark:border-claude-borderDark flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+        <!-- Header Sidebar -->
+        <div class="p-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <!-- Logo MinhBot SVG -->
+                <div class="w-8 h-8 rounded-xl bg-claude-accent flex items-center justify-center text-white shadow-xs">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+                    </svg>
+                </div>
+                <span class="font-serif font-semibold text-lg tracking-tight">MinhBot</span>
+            </div>
+            <!-- Nút đóng sidebar trên mobile -->
+            <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <!-- Nút Tạo Đoạn Chat Mới -->
+        <div class="px-3 pb-3">
+            <button onclick="createNewChat()" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-claude-cardLight dark:bg-claude-cardDark border border-claude-borderLight dark:border-claude-borderDark hover:border-claude-accent dark:hover:border-claude-accent text-sm font-medium shadow-2xs transition-all group">
+                <span class="w-5 h-5 rounded-full bg-claude-accent/15 text-claude-accent flex items-center justify-center group-hover:bg-claude-accent group-hover:text-white transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                </span>
+                <span>Cuộc trò chuyện mới</span>
+            </button>
+        </div>
+
+        <!-- Danh sách Lịch sử Chat -->
+        <div class="px-3 py-1.5 text-xs font-medium text-claude-mutedLight dark:text-claude-mutedDark uppercase tracking-wider">
+            Gần đây
+        </div>
+        <div id="chatHistoryList" class="flex-1 overflow-y-auto px-3 space-y-1">
+            <!-- Các mục lịch sử chat sẽ được render bằng JS -->
+        </div>
+
+        <!-- Footer Sidebar: Cài đặt & Giao diện -->
+        <div class="p-3 border-t border-claude-borderLight dark:border-claude-borderDark space-y-1">
+            <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5 hover:text-claude-textLight dark:hover:text-claude-textDark transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Cấu hình API & Tính cách</span>
+            </button>
+            <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5 hover:text-claude-textLight dark:hover:text-claude-textDark transition-colors">
+                <div class="flex items-center gap-3">
+                    <svg id="themeIconSun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <span id="themeText">Giao diện Tối</span>
+                </div>
+            </button>
+        </div>
+    </aside>
+
+    <!-- KHU VỰC CHÍNH: KHUNG TRÒ CHUYỆN -->
+    <main class="flex-1 flex flex-col h-full relative min-w-0">
+        <!-- Thanh Header trên cùng -->
+        <header class="h-14 px-4 flex items-center justify-between border-b border-claude-borderLight/60 dark:border-claude-borderDark/60 bg-claude-bgLight/80 dark:bg-claude-bgDark/80 backdrop-blur-md z-10">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="md:hidden p-2 -ml-2 rounded-xl text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <div class="flex items-center gap-2">
+                    <h1 id="currentChatTitle" class="font-medium text-sm sm:text-base truncate max-w-[200px] sm:max-w-md">Cuộc trò chuyện mới</h1>
+                    <span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-claude-accent/15 text-claude-accent">MinhBot 1.0</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="createNewChat()" title="Đoạn chat mới" class="p-2 rounded-xl text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Khu vực hiển thị tin nhắn -->
+        <div id="messagesContainer" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scroll-smooth">
+            <div id="chatContent" class="max-w-3xl mx-auto space-y-6 pb-4">
+                <!-- Màn hình chào mừng ban đầu (ẩn khi có tin nhắn) -->
+                <div id="welcomeScreen" class="py-10 sm:py-16 flex flex-col items-center text-center space-y-6">
+                    <div class="w-14 h-14 rounded-2xl bg-claude-accent/15 text-claude-accent flex items-center justify-center shadow-xs">
+                        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+                        </svg>
+                    </div>
+                    <div class="space-y-2 max-w-lg">
+                        <h2 id="greetingTitle" class="font-serif text-2xl sm:text-3xl font-medium tracking-tight">Xin chào, tôi là MinhBot</h2>
+                        <p class="text-sm sm:text-base text-claude-mutedLight dark:text-claude-mutedDark">
+                            Trợ lý AI cá nhân của bạn. Tôi có thể giúp bạn viết code, lên ý tưởng, giải đáp thắc mắc hoặc trò chuyện bất cứ điều gì.
+                        </p>
+                    </div>
+
+                    <!-- Các thẻ gợi ý nhanh -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl pt-4 text-left">
+                        <button onclick="usePromptSuggestion('Viết cho tôi một hàm JavaScript sắp xếp mảng hiệu quả và giải thích cách hoạt động.')" class="p-4 rounded-2xl bg-claude-cardLight dark:bg-claude-cardDark border border-claude-borderLight dark:border-claude-borderDark hover:border-claude-accent dark:hover:border-claude-accent transition-all shadow-2xs group">
+                            <div class="text-sm font-medium group-hover:text-claude-accent transition-colors">💻 Lập trình & Giải thuật</div>
+                            <div class="text-xs text-claude-mutedLight dark:text-claude-mutedDark mt-1">Viết hàm JavaScript sắp xếp mảng và giải thích chi tiết</div>
+                        </button>
+                        <button onclick="usePromptSuggestion('Lên kế hoạch học tập lập trình Web trong 30 ngày cho người mới bắt đầu.')" class="p-4 rounded-2xl bg-claude-cardLight dark:bg-claude-cardDark border border-claude-borderLight dark:border-claude-borderDark hover:border-claude-accent dark:hover:border-claude-accent transition-all shadow-2xs group">
+                            <div class="text-sm font-medium group-hover:text-claude-accent transition-colors">📚 Lộ trình học tập</div>
+                            <div class="text-xs text-claude-mutedLight dark:text-claude-mutedDark mt-1">Kế hoạch tự học lập trình Web từ con số 0 trong 30 ngày</div>
+                        </button>
+                        <button onclick="usePromptSuggestion('Viết một đoạn email chuyên nghiệp xin nghỉ phép 2 ngày gửi quản lý.')" class="p-4 rounded-2xl bg-claude-cardLight dark:bg-claude-cardDark border border-claude-borderLight dark:border-claude-borderDark hover:border-claude-accent dark:hover:border-claude-accent transition-all shadow-2xs group">
+                            <div class="text-sm font-medium group-hover:text-claude-accent transition-colors">✍️ Soạn thảo văn bản</div>
+                            <div class="text-xs text-claude-mutedLight dark:text-claude-mutedDark mt-1">Viết email xin nghỉ phép lịch sự, chuyên nghiệp</div>
+                        </button>
+                        <button onclick="usePromptSuggestion('Giải thích khái niệm Trí tuệ nhân tạo (AI) cho một học sinh cấp 2 dễ hiểu nhất.')" class="p-4 rounded-2xl bg-claude-cardLight dark:bg-claude-cardDark border border-claude-borderLight dark:border-claude-borderDark hover:border-claude-accent dark:hover:border-claude-accent transition-all shadow-2xs group">
+                            <div class="text-sm font-medium group-hover:text-claude-accent transition-colors">💡 Giải thích đơn giản</div>
+                            <div class="text-xs text-claude-mutedLight dark:text-claude-mutedDark mt-1">AI hoạt động như thế nào theo cách dễ hiểu nhất?</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danh sách bong bóng tin nhắn sẽ được chèn vào đây -->
+                <div id="messagesList" class="space-y-6"></div>
+            </div>
+        </div>
+
+        <!-- Khu vực Nhập liệu (Bottom Input Box) -->
+        <div class="px-4 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-claude-bgLight via-claude-bgLight to-transparent dark:from-claude-bgDark dark:via-claude-bgDark">
+            <div class="max-w-3xl mx-auto">
+                <div class="relative rounded-2xl bg-claude-cardLight dark:bg-claude-cardDark border border-claude-borderLight dark:border-claude-borderDark focus-within:border-claude-accent dark:focus-within:border-claude-accent shadow-sm transition-all">
+                    <textarea
+                        id="userInput"
+                        rows="1"
+                        placeholder="Nhắn tin cho MinhBot..."
+                        class="w-full max-h-44 py-3.5 pl-4 pr-14 bg-transparent resize-none border-0 focus:ring-0 focus:outline-none text-sm sm:text-base placeholder-claude-mutedLight dark:placeholder-claude-mutedDark leading-relaxed"
+                        oninput="autoResizeTextarea(this)"
+                        onkeydown="handleKeyDown(event)"
+                    ></textarea>
+
+                    <!-- Nút Gửi tin nhắn -->
+                    <button
+                        id="sendBtn"
+                        onclick="sendMessage()"
+                        disabled
+                        class="absolute right-2.5 bottom-2.5 p-2 rounded-xl bg-claude-accent hover:bg-claude-accentHover disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all shadow-2xs"
+                        title="Gửi tin nhắn (Enter)"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                    </button>
+                </div>
+                <div class="text-center mt-2 text-[11px] text-claude-mutedLight dark:text-claude-mutedDark">
+                    MinhBot có thể mắc sai sót. Hãy kiểm tra lại các thông tin quan trọng.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL CÀI ĐẶT (API KEY & SYSTEM PROMPT) -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div class="w-full max-w-md rounded-2xl bg-claude-cardLight dark:bg-claude-cardDark border border-claude-borderLight dark:border-claude-borderDark p-6 shadow-xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-semibold">Cấu hình MinhBot</h3>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium uppercase tracking-wider text-claude-mutedLight dark:text-claude-mutedDark mb-1.5">
+                        Gemini API Key (Tùy chọn nếu chạy ngoài Canvas)
+                    </label>
+                    <input type="password" id="apiKeyInput" placeholder="Để trống nếu đang chạy trực tiếp tại đây..." class="w-full px-3.5 py-2.5 rounded-xl bg-claude-bgLight dark:bg-claude-bgDark border border-claude-borderLight dark:border-claude-borderDark text-sm focus:outline-none focus:border-claude-accent">
+                    <p class="text-[11px] text-claude-mutedLight dark:text-claude-mutedDark mt-1">
+                        Nếu tải file HTML này về máy tính riêng, bạn có thể lấy API Key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" class="text-claude-accent underline">Google AI Studio</a>.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium uppercase tracking-wider text-claude-mutedLight dark:text-claude-mutedDark mb-1.5">
+                        Tính cách & Vai trò của MinhBot
+                    </label>
+                    <textarea id="systemPromptInput" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-claude-bgLight dark:bg-claude-bgDark border border-claude-borderLight dark:border-claude-borderDark text-sm focus:outline-none focus:border-claude-accent resize-none"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5">
+                    Hủy
+                </button>
+                <button onclick="saveSettings()" class="px-4 py-2 rounded-xl text-sm font-medium bg-claude-accent hover:bg-claude-accentHover text-white shadow-xs">
+                    Lưu thay đổi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- THÔNG BÁO TOAST (Thay thế alert()) -->
+    <div id="toastNotification" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-claude-textLight dark:bg-claude-textDark text-claude-bgLight dark:text-claude-bgDark text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        Thông báo
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KHỞI TẠO TRẠNG THÁI & CẤU HÌNH MẶC ĐỊNH
+        // =========================================================================
+        const DEFAULT_SYSTEM_PROMPT = "Bạn là MinhBot, một trợ lý AI thông minh, thân thiện, tinh tế và sâu sắc. Bạn luôn trả lời bằng tiếng Việt tự nhiên, rõ ràng, mạch lạc và hữu ích. Khi viết code, hãy giải thích ngắn gọn và trình bày sạch sẽ.";
+
+        let state = {
+            chats: [], // Mảng chứa các cuộc trò chuyện { id, title, messages: [{ role, text }], updatedAt }
+            currentChatId: null,
+            apiKey: "", // Để trống để môi trường Canvas tự cấp key runtime; người dùng có thể nhập key riêng nếu chạy local
+            systemPrompt: DEFAULT_SYSTEM_PROMPT,
+            isGenerating: false,
+            theme: 'light'
+        };
+
+        // Cấu hình thư viện Marked.js để render Markdown + nút Copy cho khối code
+        const renderer = new marked.Renderer();
+        renderer.code = function(codeObj) {
+            // Hỗ trợ cả phiên bản marked mới (object) và cũ (string)
+            const codeText = typeof codeObj === 'object' ? codeObj.text : codeObj;
+            const lang = (typeof codeObj === 'object' ? codeObj.lang : arguments[1]) || 'code';
+
+            let highlighted = codeText;
+            try {
+                if (lang && hljs.getLanguage(lang)) {
+                    highlighted = hljs.highlight(codeText, { language: lang }).value;
+                } else {
+                    highlighted = hljs.highlightAuto(codeText).value;
+                }
+            } catch (e) {
+                highlighted = escapeHtml(codeText);
+            }
+
+            const encodedCode = encodeURIComponent(codeText);
+            return `
+                <div class="code-block-wrapper">
+                    <div class="code-block-header">
+                        <span>${escapeHtml(lang)}</span>
+                        <button onclick="copyCodeBlock(this, '${encodedCode}')" class="flex items-center gap-1 hover:text-white transition-colors cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <span>Sao chép</span>
+                        </button>
+                    </div>
+                    <pre><code class="hljs">${highlighted}</code></pre>
+                </div>
+            `;
+        };
+        marked.setOptions({ renderer: renderer, breaks: true });
+
+        // =========================================================================
+        // 2. KHỞI CHẠY ỨNG DỤNG KHI TẢI TRANG
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            applyTheme(state.theme);
+            updateGreetingByTime();
+
+            if (state.chats.length === 0) {
+                createNewChat(false);
+            } else {
+                if (!state.currentChatId || !state.chats.find(c => c.id === state.currentChatId)) {
+                    state.currentChatId = state.chats[0].id;
+                }
+                renderSidebar();
+                renderMessages();
+            }
+
+            // Theo dõi thay đổi ô nhập liệu để bật/tắt nút gửi
+            const userInput = document.getElementById('userInput');
+            userInput.addEventListener('input', () => {
+                document.getElementById('sendBtn').disabled = userInput.value.trim() === '' || state.isGenerating;
+            });
+        });
+
+        // Lời chào thay đổi linh hoạt theo buổi trong ngày
+        function updateGreetingByTime() {
+            const hour = new Date().getHours();
+            let greeting = "Xin chào, tôi là MinhBot";
+            if (hour >= 5 && hour < 12) greeting = "Chào buổi sáng! Tôi là MinhBot";
+            else if (hour >= 12 && hour < 18) greeting = "Chào buổi chiều! Tôi là MinhBot";
+            else greeting = "Chào buổi tối! Tôi là MinhBot";
+            document.getElementById('greetingTitle').textContent = greeting;
+        }
+
+        // =========================================================================
+        // 3. LƯU TRỮ DỮ LIỆU LOCALSTORAGE
+        // =========================================================================
+        function saveStateToStorage() {
+            try {
+                localStorage.setItem('minhbot_data_v1', JSON.stringify({
+                    chats: state.chats,
+                    currentChatId: state.currentChatId,
+                    apiKey: state.apiKey,
+                    systemPrompt: state.systemPrompt,
+                    theme: state.theme
+                }));
+            } catch (e) {
+                console.warn("Không thể lưu vào localStorage:", e);
+            }
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const saved = localStorage.getItem('minhbot_data_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.chats = parsed.chats || [];
+                    state.currentChatId = parsed.currentChatId || null;
+                    state.apiKey = parsed.apiKey || "";
+                    state.systemPrompt = parsed.systemPrompt || DEFAULT_SYSTEM_PROMPT;
+                    state.theme = parsed.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                }
+            } catch (e) {
+                console.warn("Lỗi đọc localStorage:", e);
+            }
+        }
+
+        // =========================================================================
+        // 4. QUẢN LÝ CUỘC TRÒ CHUYỆN (TẠO MỚI, CHUYỂN ĐỔI, XÓA)
+        // =========================================================================
+        function createNewChat(closeMobileSidebar = true) {
+            if (state.isGenerating) return;
+
+            // Nếu đoạn chat hiện tại đang trống thì không cần tạo thêm
+            const current = getCurrentChat();
+            if (current && current.messages.length === 0) {
+                if (closeMobileSidebar && window.innerWidth < 768) toggleSidebar(false);
+                document.getElementById('userInput').focus();
+                return;
+            }
+
+            const newChat = {
+                id: 'chat_' + Date.now(),
+                title: 'Cuộc trò chuyện mới',
+                messages: [],
+                updatedAt: Date.now()
+            };
+            state.chats.unshift(newChat);
+            state.currentChatId = newChat.id;
+            saveStateToStorage();
+            renderSidebar();
+            renderMessages();
+
+            if (closeMobileSidebar && window.innerWidth < 768) {
+                toggleSidebar(false);
+            }
+            document.getElementById('userInput').focus();
+        }
+
+        function switchChat(chatId) {
+            if (state.isGenerating || state.currentChatId === chatId) return;
+            state.currentChatId = chatId;
+            saveStateToStorage();
+            renderSidebar();
+            renderMessages();
+            if (window.innerWidth < 768) toggleSidebar(false);
+        }
+
+        function deleteChat(event, chatId) {
+            event.stopPropagation();
+            if (state.isGenerating) return;
+
+            state.chats = state.chats.filter(c => c.id !== chatId);
+            if (state.chats.length === 0) {
+                createNewChat(false);
+            } else if (state.currentChatId === chatId) {
+                state.currentChatId = state.chats[0].id;
+            }
+            saveStateToStorage();
+            renderSidebar();
+            renderMessages();
+            showToast("Đã xóa cuộc trò chuyện");
+        }
+
+        function getCurrentChat() {
+            return state.chats.find(c => c.id === state.currentChatId);
+        }
+
+        // =========================================================================
+        // 5. HIỂN THỊ GIAO DIỆN (SIDEBAR & TIN NHẮN)
+        // =========================================================================
+        function renderSidebar() {
+            const listEl = document.getElementById('chatHistoryList');
+            listEl.innerHTML = '';
+
+            state.chats.forEach(chat => {
+                const isActive = chat.id === state.currentChatId;
+                const item = document.createElement('div');
+                item.onclick = () => switchChat(chat.id);
+                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm cursor-pointer transition-colors ${
+                    isActive
+                        ? 'bg-claude-cardLight dark:bg-claude-cardDark text-claude-textLight dark:text-claude-textDark font-medium shadow-2xs border border-claude-borderLight/70 dark:border-claude-borderDark'
+                        : 'text-claude-mutedLight dark:text-claude-mutedDark hover:bg-black/5 dark:hover:bg-white/5 hover:text-claude-textLight dark:hover:text-claude-textDark'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <svg class="w-4 h-4 shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                        <span class="truncate">${escapeHtml(chat.title)}</span>
+                    </div>
+                    <button onclick="deleteChat(event, '${chat.id}')" title="Xóa" class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-red-500/10 hover:text-red-500 transition-opacity">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function renderMessages() {
+            const chat = getCurrentChat();
+            const welcomeScreen = document.getElementById('welcomeScreen');
+            const messagesList = document.getElementById('messagesList');
+            const titleEl = document.getElementById('currentChatTitle');
+
+            if (!chat) return;
+            titleEl.textContent = chat.title;
+            messagesList.innerHTML = '';
+
+            if (chat.messages.length === 0) {
+                welcomeScreen.classList.remove('hidden');
+            } else {
+                welcomeScreen.classList.add('hidden');
+                chat.messages.forEach(msg => {
+                    appendMessageElement(msg.role, msg.text);
+                });
+                scrollToBottom();
+            }
+        }
+
+        function appendMessageElement(role, text) {
+            const messagesList = document.getElementById('messagesList');
+            const wrapper = document.createElement('div');
+
+            if (role === 'user') {
+                // Bong bóng tin nhắn người dùng (bên phải, nền ấm nhẹ)
+                wrapper.className = "flex justify-end";
+                wrapper.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] px-4 py-3 rounded-2xl rounded-br-sm bg-claude-sidebarLight dark:bg-claude-cardDark border border-claude-borderLight/80 dark:border-claude-borderDark text-sm sm:text-base whitespace-pre-wrap leading-relaxed shadow-2xs">
+                        ${escapeHtml(text)}
+                    </div>
+                `;
+            } else {
+                // Tin nhắn phản hồi của MinhBot (bên trái, có avatar sao đặc trưng)
+                wrapper.className = "flex items-start gap-3.5";
+                const formattedHtml = marked.parse(text);
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-xl bg-claude-accent/15 text-claude-accent flex items-center justify-center shrink-0 mt-0.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0 space-y-2">
+                        <div class="text-xs font-medium text-claude-mutedLight dark:text-claude-mutedDark">MinhBot</div>
+                        <div class="prose-minhbot text-sm sm:text-base text-claude-textLight dark:text-claude-textDark">
+                            ${formattedHtml}
+                        </div>
+                        <div class="pt-1 flex items-center gap-2">
+                            <button onclick="copyPlainText(this)" data-text="${encodeURIComponent(text)}" class="flex items-center gap-1 text-xs text-claude-mutedLight dark:text-claude-mutedDark hover:text-claude-accent transition-colors py-1 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                <span>Sao chép</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            messagesList.appendChild(wrapper);
+        }
+
+        function showThinkingIndicator() {
+            const messagesList = document.getElementById('messagesList');
+            const indicator = document.createElement('div');
+            indicator.id = 'thinkingIndicator';
+            indicator.className = "flex items-start gap-3.5";
+            indicator.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-claude-accent/15 text-claude-accent flex items-center justify-center shrink-0 mt-0.5">
+                    <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+                    </svg>
+                </div>
+                <div class="flex-1 space-y-1.5 pt-1">
+                    <div class="text-xs font-medium text-claude-mutedLight dark:text-claude-mutedDark">MinhBot đang suy nghĩ...</div>
+                    <div class="flex items-center gap-1.5 h-5">
+                        <span class="w-2 h-2 rounded-full bg-claude-accent thinking-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-claude-accent thinking-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-claude-accent thinking-dot"></span>
+                    </div>
+                </div>
+            `;
+            messagesList.appendChild(indicator);
+            scrollToBottom();
+        }
+
+        function removeThinkingIndicator() {
+            const indicator = document.getElementById('thinkingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        // =========================================================================
+        // 6. GỬI TIN NHẮN & GỌI GEMINI API (CÓ EXPONENTIAL BACKOFF)
+        // =========================================================================
+        async function sendMessage() {
+            const inputEl = document.getElementById('userInput');
+            const text = inputEl.value.trim();
+            if (!text || state.isGenerating) return;
+
+            const chat = getCurrentChat();
+            if (!chat) return;
+
+            // Ẩn màn hình chào mừng nếu là tin nhắn đầu tiên
+            document.getElementById('welcomeScreen').classList.add('hidden');
+
+            // Đặt tiêu đề cuộc trò chuyện theo tin nhắn đầu tiên
+            if (chat.messages.length === 0) {
+                chat.title = text.length > 36 ? text.substring(0, 36) + '...' : text;
+                document.getElementById('currentChatTitle').textContent = chat.title;
+            }
+
+            // Lưu và hiển thị tin nhắn của người dùng
+            chat.messages.push({ role: 'user', text: text });
+            chat.updatedAt = Date.now();
+            appendMessageElement('user', text);
+
+            // Reset ô nhập liệu
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            state.isGenerating = true;
+            document.getElementById('sendBtn').disabled = true;
+            renderSidebar();
+            showThinkingIndicator();
+
+            try {
+                // Chuẩn bị lịch sử hội thoại theo định dạng của Gemini API
+                const contents = chat.messages.map(m => ({
+                    role: m.role === 'user' ? 'user' : 'model',
+                    parts: [{ text: m.text }]
+                }));
+
+                const replyText = await callGeminiWithRetry(contents, state.systemPrompt, state.apiKey);
+
+                removeThinkingIndicator();
+                chat.messages.push({ role: 'model', text: replyText });
+                chat.updatedAt = Date.now();
+                appendMessageElement('model', replyText);
+                saveStateToStorage();
+            } catch (error) {
+                removeThinkingIndicator();
+                const errorMsg = `⚠️ **Xin lỗi, MinhBot gặp sự cố kết nối:** ${error.message}\n\n*Gợi ý: Nếu bạn đang mở file HTML này trực tiếp trên máy tính cá nhân, hãy nhấn vào mục **"Cấu hình API & Tính cách"** ở thanh bên trái để nhập Gemini API Key miễn phí của bạn.*`;
+                appendMessageElement('model', errorMsg);
+            } finally {
+                state.isGenerating = false;
+                document.getElementById('sendBtn').disabled = inputEl.value.trim() === '';
+                scrollToBottom();
+            }
+        }
+
+        // Gọi Gemini API với cơ chế tự động thử lại (Exponential Backoff)
+        async function callGeminiWithRetry(contents, systemPrompt, customApiKey) {
+            const apiKey = customApiKey || ""; // Runtime tự chèn key khi để trống
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: contents,
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            let lastError = null;
+
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        const errMsg = errData.error?.message || `Mã lỗi HTTP ${response.status}`;
+                        // Nếu lỗi 400/403 (sai API key), không cần retry mà báo luôn
+                        if (response.status === 400 || response.status === 403) {
+                            throw new Error(errMsg);
+                        }
+                        throw new Error(errMsg);
+                    }
+
+                    const result = await response.json();
+                    const candidateText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!candidateText) {
+                        throw new Error("Không nhận được phản hồi hợp lệ từ mô hình AI.");
+                    }
+                    return candidateText;
+                } catch (err) {
+                    lastError = err;
+                    if (attempt < delays.length && !err.message.includes("API key")) {
+                        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                    } else {
+                        break;
+                    }
+                }
+            }
+            throw lastError || new Error("Không thể kết nối tới máy chủ AI.");
+        }
+
+        // =========================================================================
+        // 7. CÁC TIỆN ÍCH GIAO DIỆN & TƯƠNG TÁC
+        // =========================================================================
+        function usePromptSuggestion(promptText) {
+            const inputEl = document.getElementById('userInput');
+            inputEl.value = promptText;
+            autoResizeTextarea(inputEl);
+            document.getElementById('sendBtn').disabled = false;
+            sendMessage();
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 176) + 'px';
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('messagesContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Sao chép văn bản an toàn trong iFrame bằng execCommand
+        function copyToClipboardSafe(text) {
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.opacity = '0';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.warn('Sao chép thất bại', err);
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        function copyCodeBlock(btn, encodedCode) {
+            const code = decodeURIComponent(encodedCode);
+            copyToClipboardSafe(code);
+            const span = btn.querySelector('span');
+            const originalText = span.textContent;
+            span.textContent = 'Đã chép!';
+            setTimeout(() => { span.textContent = originalText; }, 2000);
+        }
+
+        function copyPlainText(btn) {
+            const text = decodeURIComponent(btn.getAttribute('data-text'));
+            copyToClipboardSafe(text);
+            showToast("Đã sao chép câu trả lời vào bộ nhớ tạm");
+        }
+
+        // Chuyển đổi giao diện Sáng / Tối
+        function toggleTheme() {
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            applyTheme(state.theme);
+            saveStateToStorage();
+        }
+
+        function applyTheme(theme) {
+            const htmlEl = document.documentElement;
+            const themeText = document.getElementById('themeText');
+            if (theme === 'dark') {
+                htmlEl.classList.add('dark');
+                themeText.textContent = 'Giao diện Sáng';
+            } else {
+                htmlEl.classList.remove('dark');
+                themeText.textContent = 'Giao diện Tối';
+            }
+        }
+
+        // Đóng/mở Sidebar trên thiết bị di động
+        function toggleSidebar(forceState) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            const isOpen = !sidebar.classList.contains('-translate-x-full');
+            const shouldOpen = forceState !== undefined ? forceState : !isOpen;
+
+            if (shouldOpen) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // Modal Cài đặt
+        function openSettingsModal() {
+            document.getElementById('apiKeyInput').value = state.apiKey;
+            document.getElementById('systemPromptInput').value = state.systemPrompt;
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveSettings() {
+            state.apiKey = document.getElementById('apiKeyInput').value.trim();
+            const newPrompt = document.getElementById('systemPromptInput').value.trim();
+            state.systemPrompt = newPrompt || DEFAULT_SYSTEM_PROMPT;
+            saveStateToStorage();
+            closeSettingsModal();
+            showToast("Đã lưu cấu hình MinhBot");
+        }
+
+        // Hiển thị thông báo Toast nhỏ gọn
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // Chống XSS khi chèn văn bản người dùng
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
+<!--API_KEY: AQ.Ab8RN6J9oli6BDSUvfecgvhp0dPaybmOC0ZUkoQlOUttkv9vFg-->
